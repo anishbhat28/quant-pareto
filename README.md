@@ -8,7 +8,7 @@ Reproducible benchmarks characterizing the perplexity–throughput–memory Pare
 
 Four quantization configurations evaluated across four metrics: perplexity on WikiText-2, MMLU accuracy on a fixed 200-example subset, generation throughput at batch 1 and batch 8, and peak VRAM during forward pass.
 
-**Headline findings on A100-80GB:**
+**Headline findings on A100:**
 
 - INT4 quality cost is small on a clean apples-to-apples comparison: NF4 vs FP16 shows +1.46 perplexity and identical MMLU (0.375 vs 0.370).
 - Peak VRAM converges across INT4 methods at ~1.14 GB; on-disk model size differs (AWQ 0.53 GB, NF4 1.01 GB).
@@ -41,27 +41,45 @@ GPTQ INT4 was scoped for this study but excluded due to compatibility. Both `aut
 
 ## Reproducibility
 
-Single Colab A100 session. Install pinned dependencies:
+Full sweep reproducible from a fresh environment on a CUDA-capable GPU:
 
-    pip install torch==2.4.1 transformers==4.45.2 accelerate==1.0.1 datasets==3.0.1 bitsandbytes==0.44.1 sentencepiece protobuf
-    pip install autoawq==0.2.7.post2 --no-build-isolation
+    git clone https://github.com/anishbhat28/quant-pareto
+    cd quant-pareto
+    HF_TOKEN=hf_your_token bash run_sweep.sh
 
-See `src/harness.py` for the four measurement functions. See `results/*.json` for raw per-config output. Full `run_sweep.sh` script and pinned `requirements.txt` coming with v0.1.0.
+This installs pinned dependencies, runs all four configs through the harness, and regenerates the plots. Requires a Hugging Face account with access to `meta-llama/Llama-3.2-1B` (Meta gated). Approval is usually near-instant.
+
+Individual configs can be run standalone:
+
+    python -m scripts.run_config fp16
+    python -m scripts.run_config int8
+    python -m scripts.run_config awq_int4
+    python -m scripts.run_config nf4_int4
+
+Results land in `results/{config}.json`. Regenerate plots from existing results with:
+
+    python -m scripts.make_plots
 
 ## Directory structure
 
     quant-pareto/
-    - src/harness.py         # measurement functions (perplexity, MMLU, throughput, memory)
-    - results/fp16.json      # FP16 baseline
-    - results/int8.json      # INT8 dynamic
-    - results/awq_int4.json  # AWQ INT4 (Instruct)
-    - results/nf4_int4.json  # NF4 INT4 (base)
-    - plots/pareto.png       # memory vs quality and throughput vs quality
+    - src/harness.py            # measurement functions (perplexity, MMLU, throughput, memory)
+    - scripts/run_config.py     # load a specific config and run the harness
+    - scripts/make_plots.py     # generate Pareto plots from results/
+    - results/fp16.json         # FP16 baseline
+    - results/int8.json         # INT8 dynamic
+    - results/awq_int4.json     # AWQ INT4 (Instruct)
+    - results/nf4_int4.json     # NF4 INT4 (base)
+    - plots/pareto.png          # memory vs quality and throughput vs quality
+    - requirements.txt          # pinned dependencies
+    - run_sweep.sh              # reproducibility driver
     - README.md
 
 ## Hardware
 
-- NVIDIA A100 (SXM4, 40GB and 80GB variants both used across runs; VRAM measurements from 80GB session, cross-verified on 40GB)
-- Colab Pro, PyTorch 2.4.1+cu121
+- NVIDIA A100 (SXM4, 40GB and 80GB variants both used across runs)
+- Colab Pro, PyTorch 2.4.1+cu121, CUDA 12.1
 
+## License
 
+MIT

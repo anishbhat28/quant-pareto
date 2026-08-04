@@ -1,0 +1,11 @@
+torch==2.4.1
+transformers==4.45.2
+accelerate==1.0.1
+datasets==3.0.1
+bitsandbytes==0.44.1
+autoawq==0.2.7.post2
+sentencepiece
+protobuf
+numpy
+matplotlib
+huggingface_hub
